@@ -435,7 +435,8 @@ end
 -- Tooltip
 -------------------------------------------------------------------------------
 local hookMode = "none"
-local crateTooltip -- the tooltip that last showed a crate section (refreshed when Shift changes)
+-- The tooltip that last showed a crate section, and that crate (redrawn when Shift changes).
+local crateTooltip, crateTooltipItem
 
 local function AddHeader(tt)
     tt:AddLine(" ")
@@ -536,17 +537,31 @@ local function IsOurTooltip(tt)
     return true
 end
 
+local function ForgetCrateTooltip()
+    crateTooltip, crateTooltipItem = nil, nil
+end
+
 local function OnItemTooltip(tt, id)
     if type(id) ~= "number" or IsSecret(id) or not IsOurTooltip(tt) then return end
     if AddCrateLines(tt, id) then
-        crateTooltip = tt
+        crateTooltip, crateTooltipItem = tt, id
         if tt.IsShown and tt:IsShown() then tt:Show() end -- resize to fit the new lines
+    elseif tt == crateTooltip then
+        ForgetCrateTooltip()
     end
 end
 
 local function LinkItemID(link)
     if type(link) ~= "string" or IsSecret(link) then return nil end
     return tonumber(link:match("item:(%d+)"))
+end
+
+-- The item a tooltip shows right now, or nil (a unit, a spell, nothing, or a secret value).
+local function TooltipItemID(tt)
+    if type(tt.GetItem) ~= "function" then return nil end
+    local ok, _, link = pcall(tt.GetItem, tt)
+    if not ok then return nil end
+    return LinkItemID(link)
 end
 
 local function HookTooltips()
@@ -559,9 +574,16 @@ local function HookTooltips()
         end)
         if ok then
             hookMode = "TooltipDataProcessor"
-            return
         end
     end
+    for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
+        if tt and tt.HookScript then
+            pcall(tt.HookScript, tt, "OnHide", function(self)
+                if self == crateTooltip then ForgetCrateTooltip() end
+            end)
+        end
+    end
+    if hookMode ~= "none" then return end
     for _, tt in ipairs({ GameTooltip, ItemRefTooltip }) do
         if tt and tt.HookScript then
             pcall(tt.HookScript, tt, "OnTooltipSetItem", function(self)
@@ -577,9 +599,16 @@ local function HookTooltips()
 end
 
 -- Shift pressed or released over a crate: redraw so the full list appears or goes away.
+-- Only while the tooltip still shows that same crate, and never in combat: re-processing any
+-- other tooltip (a unit, for example) from addon code taints it, and Blizzard's own reads of
+-- secret values in it then fail.
 local function RefreshCrateTooltip()
-    local tt = crateTooltip
-    if not tt or not tt.IsShown or not tt:IsShown() then return end
+    local tt, id = crateTooltip, crateTooltipItem
+    if not tt then return end
+    if InCombat() or not tt.IsShown or not tt:IsShown() or TooltipItemID(tt) ~= id then
+        ForgetCrateTooltip()
+        return
+    end
     if type(tt.RefreshData) == "function" then pcall(tt.RefreshData, tt) end
 end
 

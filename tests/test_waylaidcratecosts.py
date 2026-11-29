@@ -286,6 +286,40 @@ check("junk settings repaired", db.tooltip is True and db.alternatives == 5 and 
       db.dump["x"] is None and L(db.dump[5]) == ["line"])
 done(g)
 
+# 8. Shift redraws only the crate tooltip it belongs to (1.0.1: refreshing a unit tooltip tainted it)
+REFRESH = r"""
+REFRESHES = 0
+TT_ITEM = nil   -- what GameTooltip:GetItem() reports: an item ID, or nil for a unit
+GameTooltip.RefreshData = function() REFRESHES = REFRESHES + 1 end
+GameTooltip.GetItem = function() if TT_ITEM then return "x", "|Hitem:" .. TT_ITEM .. "::|h[x]|h", TT_ITEM end end
+function ShowCrate(id) TT_ITEM = id; GameTooltip:Show(); Hover(id) end
+"""
+lua, g = session(setup=HERB_PRICES + REFRESH)
+g.ShowCrate(HERBS)
+g.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+check("Shift over a crate redraws it", g.REFRESHES == 1)
+g.TT_ITEM = None  # the same tooltip now shows a unit (a mob), without being hidden
+g.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 0)
+check("Shift over a unit tooltip doesn't touch it", g.REFRESHES == 1)
+g.TT_ITEM = HERBS
+g.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+check("forgotten after that, until a crate is hovered again", g.REFRESHES == 1)
+g.ShowCrate(HERBS)
+g.TT_ITEM = 2447  # now an ordinary item
+g.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+check("Shift over another item doesn't touch it", g.REFRESHES == 1)
+g.ShowCrate(HERBS)
+g.GameTooltip.Hide(g.GameTooltip)
+g.GameTooltip.Show(g.GameTooltip)
+g.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+check("hiding the tooltip forgets the crate", g.REFRESHES == 1)
+g.ShowCrate(HERBS)
+g.EnterCombat()
+g.Fire("MODIFIER_STATE_CHANGED", "LSHIFT", 1)
+check("never redraws in combat", g.REFRESHES == 1)
+g.LeaveCombat()
+done(g)
+
 print()
 check("no Lua errors in any session", not all_errors)
 for e in all_errors:
