@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: |cffff7d0aWaylaid Crate Costs|r
+## Notes: Hover a Waylaid Crate to see the cheapest bundle to fill it, from Auctionator's auction house prices minus what you already own. Type /wcc.
+## Version: 1.0.0
+## Author: pstatonvt
+## IconTexture: Interface\AddOns\WaylaidCrateCosts\media\icon
+## SavedVariables: WaylaidCrateCostsDB
+## OptionalDeps: Auctionator
+
+Data.lua
+WaylaidCrateCosts.lua

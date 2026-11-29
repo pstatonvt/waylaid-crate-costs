@@ -1,0 +1,6 @@
+.release/
+*.zip
+Thumbs.db
+desktop.ini
+.DS_Store
+icon_preview.png

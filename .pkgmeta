@@ -1,0 +1,7 @@
+package-as: WaylaidCrateCosts
+
+ignore:
+  - assets
+  - tests
+  - tools
+  - README.md
