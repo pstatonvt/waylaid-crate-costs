@@ -67,3 +67,7 @@ Auctionator and run a full scan at the auction house to get prices.
 ## License
 
 MIT
+
+## Support
+
+Enjoying it? [Buy me a coffee](https://buymeacoffee.com/pstaton)
